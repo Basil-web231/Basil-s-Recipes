@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Recipe Collection</title>
+    <style>
+        /* --- 1. SETTINGS & AESTHETICS --- */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        :root {
+            --primary: #ff6b6b;       /* Warm Coral */
+            --primary-dark: #ee5253;
+            --secondary: #54a0ff;     /* Soft Blue for Edit */
+            --bg: #f7f9fc;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-light: #636e72;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius: 16px;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 80px; 
+        }
+
+        /* --- 2. HEADER & SEARCH --- */
+        header {
+            max-width: 800px;
+            margin: 0 auto 30px auto;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--text-main);
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .search-container {
+            position: relative;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 20px;
+            border-radius: 50px;
+            border: none;
+            box-shadow: var(--shadow);
+            font-size: 16px;
+            outline: none;
+            transition: transform 0.2s;
+        }
+
+        .search-input:focus {
+            transform: scale(1.02);
+            box-shadow: 0 15px 25px -3px rgba(0, 0, 0, 0.15);
+        }
+
+        /* --- 3. RECIPE GRID --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 600px) {
+            .grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .card-img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            background: #dfe6e9;
+        }
+
+        .card-body {
+            padding: 15px;
+            flex-grow: 1;
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 0 0 5px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-rating {
+            color: #fab1a0;
+            font-size: 0.9rem;
+        }
+
+        /* --- 4. FLOATING ACTION BUTTON --- */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--primary);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.4);
+            cursor: pointer;
+            border: none;
+            z-index: 100;
+            transition: transform 0.2s;
+        }
+
+        .fab:hover { transform: scale(1.1); }
+
+        /* --- 5. MODALS --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            padding: 20px;
+        }
+
+        .modal {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            border-radius: 20px;
+            padding: 25px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Form Elements */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-light); }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); outline: none; }
+        
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px; /* Space between stacked buttons */
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        
+        /* Edit Button Style */
+        .btn-edit { 
+            background: white; 
+            color: var(--secondary); 
+            border: 2px solid var(--secondary); 
+        }
+        
+        .btn-delete { 
+            background: white; 
+            color: #d63031; 
+            border: 2px solid #dfe6e9; 
+            font-size: 0.9rem;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-light);
+            background: none;
+            border: none;
+        }
+
+        /* View Mode Styles */
+        #viewImage {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        #viewDesc {
+            white-space: pre-wrap;
+            line-height: 1.6;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>My Cookbook</h1>
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search for pasta, cake..." onkeyup="filterRecipes()">
+        </div>
+    </header>
+
+    <div class="grid" id="recipeList">
+        </div>
+
+    <button class="fab" onclick="openAddModal()">+</button>
+
+    <div class="modal-overlay" id="formModal">
+        <div class="modal">
+            <button class="close-btn" onclick="closeModal('formModal')">&times;</button>
+            <h2 id="formTitle" style="margin-top:0">New Recipe</h2>
+            
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="formName" placeholder="e.g. Grandma's Pie">
+            </div>
+            
+            <div class="form-group">
+                <label>Instructions & Ingredients</label>
+                <textarea id="formDesc" rows="5" placeholder="1 cup sugar..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Photo</label>
+                <input type="file" id="formImg" accept="image/*">
+                <small style="color: #b2bec3; display:none;" id="editPhotoNote">Leave empty to keep current photo</small>
+            </div>
+
+            <div class="form-group">
+                <label>Rating</label>
+                <select id="formRating">
+                    <option value="5">★★★★★ Excellent</option>
+                    <option value="4">★★★★☆ Good</option>
+                    <option value="3">★★★☆☆ Average</option>
+                    <option value="2">★★☆☆☆ Poor</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="saveRecipe()">Save Recipe</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal">
+            <button class="close-btn" onclick="closeModal('viewModal')">&times;</button>
+            
+            <img id="viewImage" src="" alt="Recipe Image">
+            <h2 id="viewTitle" style="margin-bottom: 5px;"></h2>
+            <div id="viewRating" style="color:var(--primary); margin-bottom: 20px; font-weight:bold;"></div>
+            
+            <div style="background: #f7f9fc; padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                <p id="viewDesc" style="margin:0;"></p>
+            </div>
+
+            <button class="btn btn-edit" onclick="openEditMode()">Edit Recipe</button>
+            <button class="btn btn-delete" onclick="deleteRecipe()">Delete Recipe</button>
+        </div>
+    </div>
+
+    <script>
+        let recipes = JSON.parse(localStorage.getItem('myRecipes2')) || [];
+        let viewingIndex = null; // Which recipe is currently open in View Mode?
+        let editingIndex = null; // Are we editing? If null, we are adding new.
+
+        // --- CORE FUNCTIONS ---
+        function renderRecipes(filter = "") {
+            const list = document.getElementById('recipeList');
+            list.innerHTML = '';
+
+            recipes.forEach((recipe, index) => {
+                if (filter && !recipe.name.toLowerCase().includes(filter.toLowerCase())) return;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => openViewModal(index); 
+
+                const stars = '★'.repeat(recipe.rating);
+                const bgImage = recipe.image || 'data:image/svg+xml;charset=UTF-8,%3Csvg width%3D%22200%22 height%3D%22200%22 xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 200 200%22 preserveAspectRatio%3D%22none%22%3E%3Crect width%3D%22200%22 height%3D%22200%22 fill%3D%22%23dfe6e9%22%2F%3E%3Ctext x%3D%2250%25%22 y%3D%2250%25%22 fill%3D%22%23a0aec0%22 dy%3D%22.3em%22 text-anchor%3D%22middle%22 font-family%3D%22sans-serif%22 font-size%3D%2220%22%3ENo Image%3C%2Ftext%3E%3C%2Fsvg%3E';
+
+                card.innerHTML = `
+                    <img src="${bgImage}" class="card-img" alt="${recipe.name}">
+                    <div class="card-body">
+                        <div class="card-title">${recipe.name}</div>
+                        <div class="card-rating">${stars}</div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // --- ADD / EDIT LOGIC ---
+        
+        // 1. Open Modal for NEW recipe
+        function openAddModal() {
+            editingIndex = null; // Reset to "New" mode
+            document.getElementById('formTitle').innerText = "New Recipe";
+            document.getElementById('formName').value = '';
+            document.getElementById('formDesc').value = '';
+            document.getElementById('formImg').value = '';
+            document.getElementById('formRating').value = '5';
+            document.getElementById('editPhotoNote').style.display = 'none';
+            openModal('formModal');
+        }
+
+        // 2. Open Modal for EDITING existing recipe
+        function openEditMode() {
+            closeModal('viewModal'); // Close the view screen
+            editingIndex = viewingIndex; // Switch to "Edit" mode for current index
+            
+            const r = recipes[editingIndex];
+            
+            document.getElementById('formTitle').innerText = "Edit Recipe";
+            document.getElementById('formName').value = r.name;
+            document.getElementById('formDesc').value = r.desc;
+            document.getElementById('formRating').value = r.rating;
+            document.getElementById('editPhotoNote').style.display = 'block'; // Show note about photo
+            
+            openModal('formModal');
+        }
+
+        // 3. Save Logic (Handles both Add and Edit)
+        function saveRecipe() {
+            const name = document.getElementById('formName').value;
+            const desc = document.getElementById('formDesc').value;
+            const rating = document.getElementById('formRating').value;
+            const fileInput = document.getElementById('formImg');
+
+            if (!name) return alert("Recipe needs a name!");
+
+            const finalizeSave = (imgData) => {
+                const recipeData = { name, desc, rating, image: imgData };
+
+                if (editingIndex !== null) {
+                    // EDIT MODE: Update existing array item
+                    // If no new image, keep old one
+                    if (!imgData) recipeData.image = recipes[editingIndex].image;
+                    recipes[editingIndex] = recipeData;
+                } else {
+                    // ADD MODE: Add to top
+                    recipes.unshift(recipeData);
+                }
+
+                localStorage.setItem('myRecipes2', JSON.stringify(recipes));
+                closeModal('formModal');
+                
+                // If we were editing, re-open the view modal to show changes
+                if (editingIndex !== null) {
+                    openViewModal(editingIndex);
+                } else {
+                    renderRecipes(); // Just refresh list for new adds
+                }
+            };
+
+            // Handle Image
+            if (fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeSave(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                finalizeSave(null); // No new image
+            }
+        }
+
+        // --- VIEWING ---
+        function openViewModal(index) {
+            viewingIndex = index;
+            const r = recipes[index];
+
+            document.getElementById('viewTitle').innerText = r.name;
+            document.getElementById('viewDesc').innerText = r.desc;
+            document.getElementById('viewRating').innerText = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+            
+            const imgEl = document.getElementById('viewImage');
+            if(r.image) {
+                imgEl.src = r.image;
+                imgEl.style.display = 'block';
+            } else {
+                imgEl.style.display = 'none';
+            }
+
+            openModal('viewModal');
+            // Re-render list in background just in case titles changed during edit
+            renderRecipes(document.getElementById('searchInput').value);
+        }
+
+        function deleteRecipe() {
+            if(confirm('Are you sure you want to delete this recipe?')) {
+                recipes.splice(viewingIndex, 1);
+                localStorage.setItem('myRecipes2', JSON.stringify(recipes));
+                closeModal('viewModal');
+                renderRecipes();
+            }
+        }
+
+        function filterRecipes() {
+            const text = document.getElementById('searchInput').value;
+            renderRecipes(text);
+        }
+
+        // --- MODAL UTILS ---
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        window.onclick = function(event) {
+            if (event.target.className === 'modal-overlay') {
+                event.target.style.display = 'none';
+            }
+        }
+
+        // Init
+        renderRecipes();
+    </script>
+</body>
+</html>
